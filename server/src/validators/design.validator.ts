@@ -1,0 +1,56 @@
+import { z } from 'zod';
+
+const measurementsSchema = z.object({
+  waistCircumference: z.number().min(50).max(160),
+  hipCircumference: z.number().min(65).max(175),
+  frontRise: z.number().min(16).max(48),
+  backRise: z.number().min(24).max(58),
+  totalLength: z.number().min(75).max(135),
+  inseamLength: z.number().min(55).max(105),
+  thighWidth: z.number().min(18).max(52),
+  kneeWidth: z.number().min(13).max(42),
+  hemWidth: z.number().min(11).max(45),
+  waistHeight: z.number().min(2.5).max(10),
+  kneePosition: z.number().min(35).max(75),
+  hipHeight: z.number().min(12).max(32),
+  bodyMeasurements: z.record(z.string(), z.number()).optional(),
+  easeMeasurements: z.record(z.string(), z.number()).optional(),
+});
+
+const designElementSchema = z.object({
+  uid: z.string().min(1).max(64),
+  category: z.enum(['pocket', 'detail']),
+  type: z.string().min(1).max(64),
+  viewSide: z.enum(['front', 'back', 'both']),
+  posX: z.number(),
+  posY: z.number(),
+  widthCm: z.number().min(1).max(45),
+  heightCm: z.number().min(1).max(50),
+  rotationDeg: z.number().min(-45).max(45).default(0),
+  hasFlap: z.boolean().default(false),
+  flapShape: z.enum(['rectangular', 'pointed', 'curved', 'angled']).default('pointed'),
+  stitchStyle: z.enum(['single', 'double', 'zigzag', 'none']).default('double'),
+  colorHex: z.string().max(16).nullable().optional(),
+  isLocked: z.boolean().default(false),
+  isVisible: z.boolean().default(true),
+  zIndex: z.number().int().default(10),
+  properties: z.record(z.string(), z.unknown()).default({}),
+});
+
+export const saveDesignSchema = z.object({
+  name: z.string().trim().min(2).max(180),
+  cutCode: z.string().min(2).max(40),
+  sizeCode: z.string().min(1).max(16),
+  isCustomMeasurements: z.boolean().default(false),
+  materialCode: z.string().min(2).max(40),
+  colorHex: z.string().min(4).max(16),
+  threadColor: z.string().min(4).max(16).default('#D49B4B'),
+  stitchColor: z.string().min(4).max(16).default('#D49B4B'),
+  fabricSettings: z.record(z.string(), z.unknown()).default({}),
+  constructionDetails: z.record(z.string(), z.unknown()).default({}),
+  editorMeta: z.record(z.string(), z.unknown()).default({}),
+  estimatedPriceCop: z.number().int().min(0).default(215000),
+  isPublic: z.boolean().default(false),
+  measurements: measurementsSchema,
+  elements: z.array(designElementSchema).default([]),
+});

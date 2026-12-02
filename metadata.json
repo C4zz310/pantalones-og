@@ -1,0 +1,8 @@
+{
+  "name": "Pantalones Studio",
+  "description": "Plataforma profesional de diseño 2D paramétrico, confección a medida, ficha técnica y comercialización de pantalones personalizados.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

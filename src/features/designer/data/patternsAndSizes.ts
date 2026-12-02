@@ -1,0 +1,793 @@
+import type {
+  ConstructionDetailsConfig,
+  CutCode,
+  DesignElement,
+  FabricSettings,
+  GarmentMeasurements,
+  MaterialCode,
+  MeasurementBreakdown,
+  PocketElement,
+  SizeCode,
+  TrouserDesignState,
+} from '../../../types/designer';
+
+export interface CutDefinition {
+  code: CutCode;
+  name: string;
+  summary: string;
+  easeWaistCm: number;
+  easeHipCm: number;
+  easeThighCm: number;
+  easeKneeCm: number;
+  easeHemCm: number;
+  riseOffsetCm: number;
+  legFlareFactor: number;
+  barrelCurveCm: number;
+  basePriceCop: number;
+  defaultPleats: 0 | 1 | 2;
+  defaultBackYoke: 'v_yoke' | 'straight_yoke' | 'none';
+}
+
+export interface SizeChartEntry {
+  sizeCode: SizeCode;
+  label: string;
+  bodyWaistCm: number;
+  bodyHipCm: number;
+  bodyInseamCm: number;
+  bodyOutseamCm: number;
+  baseFrontRiseCm: number;
+  baseBackRiseCm: number;
+  baseThighCm: number;
+  baseKneeCm: number;
+  baseHemCm: number;
+  baseWaistHeightCm: number;
+  baseKneePositionCm: number;
+  baseHipHeightCm: number;
+}
+
+export interface MaterialDefinition {
+  code: MaterialCode;
+  name: string;
+  weaveLabel: string;
+  weightGsm: number;
+  composition: string;
+  priceModifierCop: number;
+  defaultColor: string;
+  defaultThread: string;
+  defaultStitch: string;
+  textureIntensity: number;
+  weaveContrast: number;
+  surfaceFinish: FabricSettings['surfaceFinish'];
+  palette: Array<{ name: string; hex: string; stitch: string }>;
+}
+
+export const CUT_DEFINITIONS: Record<CutCode, CutDefinition> = {
+  recto: {
+    code: 'recto',
+    name: 'Recto',
+    summary: 'Pierna equilibrada de caída vertical uniforme desde rodilla al bajo.',
+    easeWaistCm: 2.0,
+    easeHipCm: 4.0,
+    easeThighCm: 3.5,
+    easeKneeCm: 3.5,
+    easeHemCm: 3.0,
+    riseOffsetCm: 0.0,
+    legFlareFactor: 0.0,
+    barrelCurveCm: 0.0,
+    basePriceCop: 195000,
+    defaultPleats: 0,
+    defaultBackYoke: 'v_yoke',
+  },
+  baggy: {
+    code: 'baggy',
+    name: 'Baggy',
+    summary: 'Holgura generosa en cadera, muslos, rodillas y caída urbana amplia.',
+    easeWaistCm: 3.0,
+    easeHipCm: 12.0,
+    easeThighCm: 10.5,
+    easeKneeCm: 9.5,
+    easeHemCm: 8.5,
+    riseOffsetCm: 2.5,
+    legFlareFactor: 0.02,
+    barrelCurveCm: 0.6,
+    basePriceCop: 225000,
+    defaultPleats: 0,
+    defaultBackYoke: 'v_yoke',
+  },
+  barrel: {
+    code: 'barrel',
+    name: 'Barrel',
+    summary: 'Volumen curvo marcado en muslos y rodillas con reducción al tobillo.',
+    easeWaistCm: 2.0,
+    easeHipCm: 9.5,
+    easeThighCm: 10.0,
+    easeKneeCm: 9.0,
+    easeHemCm: 0.5,
+    riseOffsetCm: 1.5,
+    legFlareFactor: -0.18,
+    barrelCurveCm: 4.2,
+    basePriceCop: 235000,
+    defaultPleats: 1,
+    defaultBackYoke: 'v_yoke',
+  },
+  wide_leg: {
+    code: 'wide_leg',
+    name: 'Wide Leg',
+    summary: 'Pierna amplia arquitectónica continua desde cadera hasta abertura inferior.',
+    easeWaistCm: 2.0,
+    easeHipCm: 8.0,
+    easeThighCm: 9.5,
+    easeKneeCm: 10.5,
+    easeHemCm: 12.0,
+    riseOffsetCm: 2.0,
+    legFlareFactor: 0.14,
+    barrelCurveCm: 0.0,
+    basePriceCop: 220000,
+    defaultPleats: 2,
+    defaultBackYoke: 'straight_yoke',
+  },
+  slim: {
+    code: 'slim',
+    name: 'Slim',
+    summary: 'Silueta entallada y limpia con reducción moderada hacia el tobillo.',
+    easeWaistCm: 1.5,
+    easeHipCm: 2.0,
+    easeThighCm: 1.0,
+    easeKneeCm: 0.0,
+    easeHemCm: -1.5,
+    riseOffsetCm: -1.0,
+    legFlareFactor: -0.09,
+    barrelCurveCm: 0.0,
+    basePriceCop: 190000,
+    defaultPleats: 0,
+    defaultBackYoke: 'v_yoke',
+  },
+  skinny: {
+    code: 'skinny',
+    name: 'Skinny',
+    summary: 'Silueta ceñida en muslos, rodillas y abertura estrecha en tobillos.',
+    easeWaistCm: 1.0,
+    easeHipCm: 0.5,
+    easeThighCm: -1.5,
+    easeKneeCm: -3.2,
+    easeHemCm: -4.5,
+    riseOffsetCm: -1.5,
+    legFlareFactor: -0.15,
+    barrelCurveCm: 0.0,
+    basePriceCop: 185000,
+    defaultPleats: 0,
+    defaultBackYoke: 'v_yoke',
+  },
+  flare: {
+    code: 'flare',
+    name: 'Flare',
+    summary: 'Ajustado en cadera y muslo con abertura progresiva en campana desde rodilla.',
+    easeWaistCm: 1.5,
+    easeHipCm: 2.5,
+    easeThighCm: 1.0,
+    easeKneeCm: -0.5,
+    easeHemCm: 9.5,
+    riseOffsetCm: 0.5,
+    legFlareFactor: 0.28,
+    barrelCurveCm: 0.0,
+    basePriceCop: 215000,
+    defaultPleats: 0,
+    defaultBackYoke: 'v_yoke',
+  },
+  bootcut: {
+    code: 'bootcut',
+    name: 'Bootcut',
+    summary: 'Rodilla levemente entallada con abertura inferior moderada.',
+    easeWaistCm: 1.5,
+    easeHipCm: 3.0,
+    easeThighCm: 2.0,
+    easeKneeCm: 0.8,
+    easeHemCm: 4.8,
+    riseOffsetCm: 0.0,
+    legFlareFactor: 0.12,
+    barrelCurveCm: 0.0,
+    basePriceCop: 205000,
+    defaultPleats: 0,
+    defaultBackYoke: 'v_yoke',
+  },
+  tapered: {
+    code: 'tapered',
+    name: 'Tapered',
+    summary: 'Comodidad en muslos con estrechamiento progresivo hacia los tobillos.',
+    easeWaistCm: 2.0,
+    easeHipCm: 6.0,
+    easeThighCm: 6.0,
+    easeKneeCm: 2.0,
+    easeHemCm: -1.5,
+    riseOffsetCm: 0.5,
+    legFlareFactor: -0.14,
+    barrelCurveCm: 0.8,
+    basePriceCop: 205000,
+    defaultPleats: 1,
+    defaultBackYoke: 'v_yoke',
+  },
+  cargo: {
+    code: 'cargo',
+    name: 'Cargo',
+    summary: 'Silueta utilitaria amplia configurada con bolsillos laterales de carga.',
+    easeWaistCm: 2.5,
+    easeHipCm: 7.5,
+    easeThighCm: 7.5,
+    easeKneeCm: 6.5,
+    easeHemCm: 5.0,
+    riseOffsetCm: 1.0,
+    legFlareFactor: 0.0,
+    barrelCurveCm: 0.0,
+    basePriceCop: 240000,
+    defaultPleats: 0,
+    defaultBackYoke: 'straight_yoke',
+  },
+  relaxed: {
+    code: 'relaxed',
+    name: 'Relaxed',
+    summary: 'Holgura moderada en toda la pierna para caída cómoda y natural.',
+    easeWaistCm: 2.5,
+    easeHipCm: 6.5,
+    easeThighCm: 5.5,
+    easeKneeCm: 5.0,
+    easeHemCm: 4.0,
+    riseOffsetCm: 0.5,
+    legFlareFactor: 0.0,
+    barrelCurveCm: 0.0,
+    basePriceCop: 200000,
+    defaultPleats: 0,
+    defaultBackYoke: 'v_yoke',
+  },
+  mom_jeans: {
+    code: 'mom_jeans',
+    name: 'Mom Jeans',
+    summary: 'Cintura alta definida, holgura clásica en cadera y muslos, y bajo cónico.',
+    easeWaistCm: 1.5,
+    easeHipCm: 7.5,
+    easeThighCm: 5.5,
+    easeKneeCm: 2.0,
+    easeHemCm: -1.5,
+    riseOffsetCm: 3.5,
+    legFlareFactor: -0.15,
+    barrelCurveCm: 1.2,
+    basePriceCop: 210000,
+    defaultPleats: 0,
+    defaultBackYoke: 'v_yoke',
+  },
+};
+
+export const BASE_SIZE_CHARTS: Record<SizeCode, SizeChartEntry> = {
+  XS: {
+    sizeCode: 'XS',
+    label: 'XS — Extra Pequeña',
+    bodyWaistCm: 68,
+    bodyHipCm: 90,
+    bodyInseamCm: 75,
+    bodyOutseamCm: 100,
+    baseFrontRiseCm: 25,
+    baseBackRiseCm: 35,
+    baseThighCm: 25.5,
+    baseKneeCm: 19,
+    baseHemCm: 17,
+    baseWaistHeightCm: 4.2,
+    baseKneePositionCm: 52,
+    baseHipHeightCm: 18.5,
+  },
+  S: {
+    sizeCode: 'S',
+    label: 'S — Pequeña',
+    bodyWaistCm: 74,
+    bodyHipCm: 96,
+    bodyInseamCm: 76.5,
+    bodyOutseamCm: 102,
+    baseFrontRiseCm: 26,
+    baseBackRiseCm: 36.5,
+    baseThighCm: 27,
+    baseKneeCm: 20,
+    baseHemCm: 18,
+    baseWaistHeightCm: 4.4,
+    baseKneePositionCm: 53,
+    baseHipHeightCm: 19,
+  },
+  M: {
+    sizeCode: 'M',
+    label: 'M — Mediana (Referencia)',
+    bodyWaistCm: 80,
+    bodyHipCm: 102,
+    bodyInseamCm: 78,
+    bodyOutseamCm: 104.5,
+    baseFrontRiseCm: 27,
+    baseBackRiseCm: 38,
+    baseThighCm: 28.5,
+    baseKneeCm: 21,
+    baseHemCm: 19,
+    baseWaistHeightCm: 4.5,
+    baseKneePositionCm: 54,
+    baseHipHeightCm: 20,
+  },
+  L: {
+    sizeCode: 'L',
+    label: 'L — Grande',
+    bodyWaistCm: 86,
+    bodyHipCm: 108,
+    bodyInseamCm: 79,
+    bodyOutseamCm: 106.5,
+    baseFrontRiseCm: 28,
+    baseBackRiseCm: 39.5,
+    baseThighCm: 30,
+    baseKneeCm: 22,
+    baseHemCm: 20,
+    baseWaistHeightCm: 4.6,
+    baseKneePositionCm: 55,
+    baseHipHeightCm: 21,
+  },
+  XL: {
+    sizeCode: 'XL',
+    label: 'XL — Extra Grande',
+    bodyWaistCm: 94,
+    bodyHipCm: 116,
+    bodyInseamCm: 80,
+    bodyOutseamCm: 108.5,
+    baseFrontRiseCm: 29.5,
+    baseBackRiseCm: 41.5,
+    baseThighCm: 32,
+    baseKneeCm: 23.5,
+    baseHemCm: 21,
+    baseWaistHeightCm: 4.8,
+    baseKneePositionCm: 56,
+    baseHipHeightCm: 22,
+  },
+  XXL: {
+    sizeCode: 'XXL',
+    label: 'XXL — Doble Extra Grande',
+    bodyWaistCm: 102,
+    bodyHipCm: 124,
+    bodyInseamCm: 80.5,
+    bodyOutseamCm: 110,
+    baseFrontRiseCm: 31,
+    baseBackRiseCm: 43,
+    baseThighCm: 34,
+    baseKneeCm: 25,
+    baseHemCm: 22,
+    baseWaistHeightCm: 5.0,
+    baseKneePositionCm: 56.5,
+    baseHipHeightCm: 23,
+  },
+};
+
+export const MATERIAL_DEFINITIONS: Record<MaterialCode, MaterialDefinition> = {
+  denim: {
+    code: 'denim',
+    name: 'Denim Crudo 14oz',
+    weaveLabel: 'Sarga diagonal 3x1',
+    weightGsm: 420,
+    composition: '100% Algodón Peinado',
+    priceModifierCop: 28000,
+    defaultColor: '#21344D',
+    defaultThread: '#D49B4B',
+    defaultStitch: '#D49B4B',
+    textureIntensity: 0.72,
+    weaveContrast: 0.55,
+    surfaceFinish: 'matte_raw',
+    palette: [
+      { name: 'Índigo Crudo', hex: '#21344D', stitch: '#D49B4B' },
+      { name: 'Azul Vintage', hex: '#4B6E91', stitch: '#DFB16D' },
+      { name: 'Negro Lavado', hex: '#26282C', stitch: '#7B7F87' },
+      { name: 'Hielo Claro', hex: '#8CA6BF', stitch: '#F0ECE1' },
+    ],
+  },
+  dril: {
+    code: 'dril',
+    name: 'Dril Confección',
+    weaveLabel: 'Diagonal fina compacta',
+    weightGsm: 310,
+    composition: '98% Algodón · 2% Elastano',
+    priceModifierCop: 12000,
+    defaultColor: '#1E2024',
+    defaultThread: '#CFC6B4',
+    defaultStitch: '#CFC6B4',
+    textureIntensity: 0.48,
+    weaveContrast: 0.35,
+    surfaceFinish: 'brushed',
+    palette: [
+      { name: 'Obsidiana', hex: '#1E2024', stitch: '#CFC6B4' },
+      { name: 'Caqui Urbano', hex: '#8A7E66', stitch: '#635946' },
+      { name: 'Verde Bosque', hex: '#2E4339', stitch: '#A8B5A2' },
+      { name: 'Marino Profundo', hex: '#1C2A3B', stitch: '#8899AD' },
+    ],
+  },
+  canvas: {
+    code: 'canvas',
+    name: 'Canvas Industrial',
+    weaveLabel: 'Tafetán cruzado pesado',
+    weightGsm: 450,
+    composition: '100% Algodón Pato',
+    priceModifierCop: 32000,
+    defaultColor: '#4A543B',
+    defaultThread: '#B8B094',
+    defaultStitch: '#B8B094',
+    textureIntensity: 0.85,
+    weaveContrast: 0.68,
+    surfaceFinish: 'textured',
+    palette: [
+      { name: 'Oliva Militar', hex: '#4A543B', stitch: '#B8B094' },
+      { name: 'Ocre Carhartt', hex: '#9E7342', stitch: '#D6B88D' },
+      { name: 'Grafito Industrial', hex: '#383B3E', stitch: '#9FA4A8' },
+      { name: 'Crudo Pato', hex: '#CFC5B1', stitch: '#7A7160' },
+    ],
+  },
+  pana: {
+    code: 'pana',
+    name: 'Pana 8 Wales',
+    weaveLabel: 'Canales longitudinales',
+    weightGsm: 380,
+    composition: '100% Algodón Terciopelo',
+    priceModifierCop: 35000,
+    defaultColor: '#4B3A32',
+    defaultThread: '#B09278',
+    defaultStitch: '#B09278',
+    textureIntensity: 0.78,
+    weaveContrast: 0.65,
+    surfaceFinish: 'ribbed',
+    palette: [
+      { name: 'Tabaco Oscuro', hex: '#4B3A32', stitch: '#B09278' },
+      { name: 'Verde Musgo', hex: '#3B4A3E', stitch: '#95A697' },
+      { name: 'Borgoña Sastre', hex: '#542A32', stitch: '#B4888E' },
+      { name: 'Arena Tostada', hex: '#A48C72', stitch: '#63513E' },
+    ],
+  },
+  algodon: {
+    code: 'algodon',
+    name: 'Algodón Chino',
+    weaveLabel: 'Superficie uniforme lisa',
+    weightGsm: 260,
+    composition: '100% Algodón Supima',
+    priceModifierCop: 10000,
+    defaultColor: '#C9BFA9',
+    defaultThread: '#7C7260',
+    defaultStitch: '#7C7260',
+    textureIntensity: 0.25,
+    weaveContrast: 0.25,
+    surfaceFinish: 'smooth',
+    palette: [
+      { name: 'Arena Piedra', hex: '#C9BFA9', stitch: '#7C7260' },
+      { name: 'Azul Cielo Gris', hex: '#7A8C99', stitch: '#D8E0E6' },
+      { name: 'Negro Sólido', hex: '#232426', stitch: '#595C61' },
+      { name: 'Gris Niebla', hex: '#A9ADB0', stitch: '#5D6164' },
+    ],
+  },
+  lino: {
+    code: 'lino',
+    name: 'Lino Europeo',
+    weaveLabel: 'Trama orgánica irregular',
+    weightGsm: 220,
+    composition: '100% Lino Natural',
+    priceModifierCop: 38000,
+    defaultColor: '#DED6C6',
+    defaultThread: '#968B76',
+    defaultStitch: '#968B76',
+    textureIntensity: 0.68,
+    weaveContrast: 0.58,
+    surfaceFinish: 'organic',
+    palette: [
+      { name: 'Crudo Natural', hex: '#DED6C6', stitch: '#968B76' },
+      { name: 'Avena', hex: '#C2B49A', stitch: '#7D7059' },
+      { name: 'Azul Lavado', hex: '#637685', stitch: '#C9D3DB' },
+      { name: 'Carbón Lino', hex: '#3B3D3E', stitch: '#9C9E9F' },
+    ],
+  },
+  gabardina: {
+    code: 'gabardina',
+    name: 'Gabardina Sastre',
+    weaveLabel: 'Diagonal pronunciada',
+    weightGsm: 290,
+    composition: '70% Algodón · 30% Lana Fría',
+    priceModifierCop: 42000,
+    defaultColor: '#495059',
+    defaultThread: '#A4ACB8',
+    defaultStitch: '#A4ACB8',
+    textureIntensity: 0.55,
+    weaveContrast: 0.42,
+    surfaceFinish: 'crisp',
+    palette: [
+      { name: 'Gris Pizarra', hex: '#495059', stitch: '#A4ACB8' },
+      { name: 'Beige Arquitecto', hex: '#C7BEAD', stitch: '#7D7565' },
+      { name: 'Azul Medianoche', hex: '#202A3A', stitch: '#7E8BA1' },
+      { name: 'Negro Sastre', hex: '#1B1C20', stitch: '#6B6E75' },
+    ],
+  },
+  sarga: {
+    code: 'sarga',
+    name: 'Sarga Técnica',
+    weaveLabel: 'Espiga diagonal balanceada',
+    weightGsm: 325,
+    composition: '100% Algodón Mercerizado',
+    priceModifierCop: 18000,
+    defaultColor: '#274554',
+    defaultThread: '#C4A878',
+    defaultStitch: '#C4A878',
+    textureIntensity: 0.62,
+    weaveContrast: 0.50,
+    surfaceFinish: 'semi_matte',
+    palette: [
+      { name: 'Azul Petróleo', hex: '#274554', stitch: '#C4A878' },
+      { name: 'Terracota Sobrio', hex: '#7A4738', stitch: '#D1B3A4' },
+      { name: 'Plomo Técnico', hex: '#525860', stitch: '#B5BAC2' },
+      { name: 'Hueso Técnico', hex: '#DCD7CC', stitch: '#7D786C' },
+    ],
+  },
+};
+
+export function computeMeasurementBreakdown(
+  sizeCode: SizeCode,
+  cutCode: CutCode,
+  chartMap: Record<SizeCode, SizeChartEntry> = BASE_SIZE_CHARTS,
+): MeasurementBreakdown {
+  const chart = chartMap[sizeCode] ?? BASE_SIZE_CHARTS.M;
+  const cut = CUT_DEFINITIONS[cutCode] ?? CUT_DEFINITIONS.recto;
+
+  const body: GarmentMeasurements = {
+    waistCircumference: chart.bodyWaistCm,
+    hipCircumference: chart.bodyHipCm,
+    frontRise: chart.baseFrontRiseCm,
+    backRise: chart.baseBackRiseCm,
+    totalLength: chart.bodyOutseamCm,
+    inseamLength: chart.bodyInseamCm,
+    thighWidth: chart.baseThighCm,
+    kneeWidth: chart.baseKneeCm,
+    hemWidth: chart.baseHemCm,
+    waistHeight: chart.baseWaistHeightCm,
+    kneePosition: chart.baseKneePositionCm,
+    hipHeight: chart.baseHipHeightCm,
+  };
+
+  const finished: GarmentMeasurements = {
+    waistCircumference: Number((chart.bodyWaistCm + cut.easeWaistCm).toFixed(1)),
+    hipCircumference: Number((chart.bodyHipCm + cut.easeHipCm).toFixed(1)),
+    frontRise: Number(Math.max(20, chart.baseFrontRiseCm + cut.riseOffsetCm).toFixed(1)),
+    backRise: Number(Math.max(29, chart.baseBackRiseCm + cut.riseOffsetCm * 1.1).toFixed(1)),
+    totalLength: Number((chart.bodyOutseamCm + cut.riseOffsetCm * 0.5).toFixed(1)),
+    inseamLength: Number(chart.bodyInseamCm.toFixed(1)),
+    thighWidth: Number(Math.max(21, chart.baseThighCm + cut.easeThighCm).toFixed(1)),
+    kneeWidth: Number(Math.max(15, chart.baseKneeCm + cut.easeKneeCm).toFixed(1)),
+    hemWidth: Number(Math.max(12.5, chart.baseHemCm + cut.easeHemCm).toFixed(1)),
+    waistHeight: Number(chart.baseWaistHeightCm.toFixed(1)),
+    kneePosition: Number(chart.baseKneePositionCm.toFixed(1)),
+    hipHeight: Number(chart.baseHipHeightCm.toFixed(1)),
+  };
+
+  return {
+    body,
+    ease: {
+      waist: cut.easeWaistCm,
+      hip: cut.easeHipCm,
+      thigh: cut.easeThighCm,
+      knee: cut.easeKneeCm,
+      hem: cut.easeHemCm,
+      riseOffset: cut.riseOffsetCm,
+    },
+    finished,
+  };
+}
+
+export function createDefaultPockets(cutCode: CutCode): PocketElement[] {
+  const basePockets: PocketElement[] = [
+    {
+      uid: 'pkt-front-left',
+      category: 'pocket',
+      type: cutCode === 'wide_leg' || cutCode === 'cargo' ? 'front_slanted' : 'front_curved',
+      label: 'Bolsillo Delantero Izq.',
+      viewSide: 'front',
+      posX: -14.8,
+      posY: 5.2,
+      widthCm: 10.5,
+      heightCm: 12.0,
+      rotationDeg: 0,
+      hasFlap: false,
+      flapShape: 'rectangular',
+      stitchStyle: 'double',
+      colorHex: null,
+      isLocked: false,
+      isVisible: true,
+      zIndex: 20,
+      properties: { rivets: cutCode !== 'wide_leg' },
+    },
+    {
+      uid: 'pkt-front-right',
+      category: 'pocket',
+      type: cutCode === 'wide_leg' || cutCode === 'cargo' ? 'front_slanted' : 'front_curved',
+      label: 'Bolsillo Delantero Der.',
+      viewSide: 'front',
+      posX: 14.8,
+      posY: 5.2,
+      widthCm: 10.5,
+      heightCm: 12.0,
+      rotationDeg: 0,
+      hasFlap: false,
+      flapShape: 'rectangular',
+      stitchStyle: 'double',
+      colorHex: null,
+      isLocked: false,
+      isVisible: true,
+      zIndex: 20,
+      properties: { rivets: cutCode !== 'wide_leg' },
+    },
+    {
+      uid: 'pkt-coin',
+      category: 'pocket',
+      type: 'coin_pocket',
+      label: 'Bolsillo Monedero',
+      viewSide: 'front',
+      posX: 14.2,
+      posY: 5.8,
+      widthCm: 6.2,
+      heightCm: 6.0,
+      rotationDeg: 0,
+      hasFlap: false,
+      flapShape: 'rectangular',
+      stitchStyle: 'double',
+      colorHex: null,
+      isLocked: false,
+      isVisible: cutCode !== 'wide_leg',
+      zIndex: 22,
+      properties: { rivets: true },
+    },
+    {
+      uid: 'pkt-back-left',
+      category: 'pocket',
+      type: cutCode === 'wide_leg' ? 'welt_pocket' : 'back_patch',
+      label: 'Bolsillo Trasero Izq.',
+      viewSide: 'back',
+      posX: -12.5,
+      posY: 8.5,
+      widthCm: 13.5,
+      heightCm: cutCode === 'wide_leg' ? 3.2 : 14.5,
+      rotationDeg: -2,
+      hasFlap: false,
+      flapShape: 'pointed',
+      stitchStyle: 'double',
+      colorHex: null,
+      isLocked: false,
+      isVisible: true,
+      zIndex: 20,
+      properties: {},
+    },
+    {
+      uid: 'pkt-back-right',
+      category: 'pocket',
+      type: cutCode === 'wide_leg' ? 'welt_pocket' : 'back_patch',
+      label: 'Bolsillo Trasero Der.',
+      viewSide: 'back',
+      posX: 12.5,
+      posY: 8.5,
+      widthCm: 13.5,
+      heightCm: cutCode === 'wide_leg' ? 3.2 : 14.5,
+      rotationDeg: 2,
+      hasFlap: false,
+      flapShape: 'pointed',
+      stitchStyle: 'double',
+      colorHex: null,
+      isLocked: false,
+      isVisible: true,
+      zIndex: 20,
+      properties: {},
+    },
+  ];
+
+  if (cutCode === 'cargo') {
+    basePockets.push(
+      {
+        uid: 'pkt-cargo-left',
+        category: 'pocket',
+        type: 'cargo_flap',
+        label: 'Bolsillo Cargo Izq.',
+        viewSide: 'front',
+        posX: -19.5,
+        posY: 32.0,
+        widthCm: 14.0,
+        heightCm: 18.0,
+        rotationDeg: 0,
+        hasFlap: true,
+        flapShape: 'rectangular',
+        stitchStyle: 'double',
+        colorHex: null,
+        isLocked: false,
+        isVisible: true,
+        zIndex: 24,
+        properties: { bellowsDepth: 2.5 },
+      },
+      {
+        uid: 'pkt-cargo-right',
+        category: 'pocket',
+        type: 'cargo_flap',
+        label: 'Bolsillo Cargo Der.',
+        viewSide: 'front',
+        posX: 19.5,
+        posY: 32.0,
+        widthCm: 14.0,
+        heightCm: 18.0,
+        rotationDeg: 0,
+        hasFlap: true,
+        flapShape: 'rectangular',
+        stitchStyle: 'double',
+        colorHex: null,
+        isLocked: false,
+        isVisible: true,
+        zIndex: 24,
+        properties: { bellowsDepth: 2.5 },
+      },
+    );
+  }
+
+  return basePockets;
+}
+
+export function calculateEstimatedPriceCop(
+  cutCode: CutCode,
+  materialCode: MaterialCode,
+  elements: DesignElement[],
+  construction: ConstructionDetailsConfig,
+): number {
+  const cut = CUT_DEFINITIONS[cutCode] ?? CUT_DEFINITIONS.recto;
+  const mat = MATERIAL_DEFINITIONS[materialCode] ?? MATERIAL_DEFINITIONS.denim;
+  const visiblePockets = elements.filter((el) => el.category === 'pocket' && el.isVisible).length;
+  const extraPocketsCost = Math.max(0, visiblePockets - 4) * 8500;
+  const detailCost =
+    (construction.kneeReinforcement ? 14000 : 0) +
+    (construction.decorativePanel ? 12000 : 0) +
+    (construction.frontPleatsCount > 0 ? 9000 : 0);
+  return cut.basePriceCop + mat.priceModifierCop + extraPocketsCost + detailCost;
+}
+
+export function createInitialDesign(
+  cutCode: CutCode = 'recto',
+  sizeCode: SizeCode = 'M',
+  materialCode: MaterialCode = 'denim',
+): TrouserDesignState {
+  const cut = CUT_DEFINITIONS[cutCode];
+  const mat = MATERIAL_DEFINITIONS[materialCode];
+  const breakdown = computeMeasurementBreakdown(sizeCode, cutCode);
+  const construction: ConstructionDetailsConfig = {
+    waistbandEnabled: true,
+    beltLoopsCount: 5,
+    buttonStyle: cutCode === 'wide_leg' ? 'horn' : 'metal_shank',
+    flyStyle: 'zip_fly',
+    showZipperTeeth: false,
+    rivetsEnabled: materialCode === 'denim' || materialCode === 'canvas',
+    topstitchVisible: true,
+    doubleStitchSeam: true,
+    backYokeStyle: cut.defaultBackYoke,
+    frontPleatsCount: cut.defaultPleats,
+    hemStyle: 'standard',
+    hemHeightCm: 2.5,
+    kneeReinforcement: cutCode === 'cargo',
+    decorativePanel: false,
+    backLabelEnabled: true,
+    hookClosure: cutCode === 'wide_leg',
+    snapButtons: cutCode === 'cargo',
+    hardwareColor: materialCode === 'denim' ? '#C98A42' : '#8E949B',
+  };
+  const elements = createDefaultPockets(cutCode);
+
+  return {
+    name: `${cut.name} ${mat.name.split(' ')[0]}`,
+    cutCode,
+    sizeCode,
+    isCustomMeasurements: false,
+    measurements: breakdown.finished,
+    fabric: {
+      materialCode,
+      colorHex: mat.defaultColor,
+      threadColor: mat.defaultThread,
+      stitchColor: mat.defaultStitch,
+      textureIntensity: mat.textureIntensity,
+      weaveContrast: mat.weaveContrast,
+      surfaceFinish: mat.surfaceFinish,
+      visualThickness: 1.0,
+      textureDensity: 1.0,
+    },
+    construction,
+    elements,
+    estimatedPriceCop: calculateEstimatedPriceCop(cutCode, materialCode, elements, construction),
+  };
+}
